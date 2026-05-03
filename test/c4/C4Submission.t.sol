@@ -316,9 +316,32 @@ contract C4Submission is Test {
     // ═══════════════════════════════════════════════════════════
 
     function test_submissionValidity() public {
-        // ─── Placeholder — replace with your PoC ───
-        // _deposit(user1, 10_000e6);
-        // assertEq(usdm.balanceOf(user1), 10_000e6);
-        // assertEq(usdc.balanceOf(address(vault)), 10_000e6);
+        _deposit(user1, 10_000e6);
+        _stake(user1, 5_000e6);
+
+        vm.startPrank(user1);
+        usdm.approve(address(vault), 5_000e6);
+        uint256 req1 = vault.requestRedeem(2_500e6);
+        uint256 req2 = vault.requestRedeem(2_500e6);
+        vm.stopPrank();
+
+        uint256[] memory idsBefore = vault.getUserRedeemIds(user1);
+        assertEq(idsBefore.length, 2);
+        assertEq(idsBefore[0], req1);
+        assertEq(idsBefore[1], req2);
+
+        vm.warp(block.timestamp + 100 days);
+
+        vm.startPrank(operator);
+        vault.fundRedemptions(5_000e6);
+        vm.stopPrank();
+
+        vm.startPrank(user1);
+        vault.claimRedeem(req1);
+        vm.stopPrank();
+
+        uint256[] memory idsAfter = vault.getUserRedeemIds(user1);
+        assertEq(idsAfter.length, 1);
+        assertEq(idsAfter[0], req2);
     }
 }
